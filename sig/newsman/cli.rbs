@@ -1,0 +1,65 @@
+module Newsman
+  # The "newsman" command line tool: Newsman::CLI.main, or Application#run for a program that runs
+  # the tool itself.
+  module CLI
+    INTERRUPTED: Integer
+    TOKEN_SOURCE: String
+    DEFAULT_PROFILE: String
+
+    module ExitCode
+      OK: Integer
+      FAILURE: Integer
+      USAGE: Integer
+      AUTH: Integer
+      API: Integer
+      RATE_LIMIT: Integer
+      NETWORK: Integer
+      REFUSED: Integer
+    end
+
+    class UsageError < StandardError
+    end
+
+    class RefusedError < StandardError
+    end
+
+    class ConfigurationError < StandardError
+    end
+
+    # Where the tool reads what is typed or piped to it.
+    interface _Source
+      def terminal?: () -> bool
+      def read_line: () -> String?
+      def read_all: () -> String
+    end
+
+    interface _Sink
+      def write: (String text) -> untyped
+    end
+
+    interface _ClientFactory
+      def call: (String token, **untyped settings) -> Client
+    end
+
+    interface _Clock
+      def call: () -> Numeric
+    end
+
+    def self.main: (?Array[String] argv) -> Integer
+    def self.text_source: (?String text, ?terminal: bool) -> _Source
+
+    class Application
+      def initialize: (?env: Hash[String, String]?, ?stdout: _Sink?, ?stderr: _Sink?, ?stdin: _Source?,
+                       ?create_client: _ClientFactory?, ?interactive: bool?, ?home: String?,
+                       ?clock: _Clock?) -> void
+      def run: (Array[String] argv) -> Integer
+    end
+
+    class StreamSource
+      include _Source
+
+      def initialize: (untyped stream, ?echo: ^(bool) -> void | nil) -> void
+      def read_secret: () -> String?
+    end
+  end
+end

@@ -1,0 +1,37 @@
+module Newsman
+  module TransactionalAction
+    SEND: String
+    VIEW: String
+    CLICK: String
+    BOUNCE: String
+    REJECT: String
+  end
+
+  module SendState
+    PENDING: String
+    SENT: String
+    VIEWED: String
+    CLICKED: String
+    BOUNCED: String
+    REJECTED: String
+  end
+
+  class SendStatus
+    def self.time_of_send_id: (String send_id) -> Integer?
+    attr_reader send_id: String
+    attr_reader email: String
+    attr_reader events: Array[untyped]
+    def initialize: (String send_id, String email, Array[untyped] events) -> void
+    def state: () -> String
+    def pending?: () -> bool
+    def sent?: () -> bool
+    def viewed?: () -> bool
+    def bounced?: () -> bool
+    def rejected?: () -> bool
+    def failed?: () -> bool
+    def reason: () -> String
+    def has?: (String action) -> bool
+    def to_h: () -> Hash[String, untyped]
+    def to_json: (*untyped) -> String
+  end
+end

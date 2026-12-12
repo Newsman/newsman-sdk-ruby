@@ -1,0 +1,39 @@
+module Newsman
+  module Testing
+    class RecordedRequest
+      attr_reader http_method: String
+      attr_reader url: String
+      attr_reader operation: String
+      attr_reader headers: Hash[String, String]
+      attr_reader body: String?
+      attr_reader params: Hash[String, untyped]
+      attr_reader timeout: Numeric
+      def initialize: (http_method: String, url: String, operation: String, headers: Hash[String, String],
+                       body: String?, params: Hash[String, untyped], timeout: Numeric) -> void
+    end
+
+    class UnexpectedRequestError < Exception
+    end
+
+    interface _Handler
+      def call: (RecordedRequest request) -> untyped
+    end
+
+    class MockAPI
+      DEFAULT_TOKEN: String
+      def initialize: () -> void
+      def requests: () -> Array[RecordedRequest]
+      def reply: (untyped result) -> self
+      def reply_error: (Integer code, String message, ?status: Integer) -> self
+      def reply_csv: (String text) -> self
+      def reply_raw: (Integer status, String body, ?Hash[String, String]? headers) -> self
+      def fail: (?String message, ?connection_failed: bool, ?timed_out: bool, ?reason_code: String?) -> self
+      def reply_with: (?_Handler? handler) ?{ (RecordedRequest request) -> untyped } -> self
+      def always: (?_Handler? handler) ?{ (RecordedRequest request) -> untyped } -> self
+      def last_request: () -> RecordedRequest?
+      def queued: () -> Integer
+      def call: (HTTPRequest request, Numeric timeout) -> HTTPResponse
+      def client: (?token: String, **untyped settings) -> Client
+    end
+  end
+end

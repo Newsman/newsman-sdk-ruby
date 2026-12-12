@@ -1,0 +1,7 @@
+/.env.local
+/Gemfile.lock
+/vendor/
+/.bundle/
+/pkg/
+/coverage/
+/tmp/

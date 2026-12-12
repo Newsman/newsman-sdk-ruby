@@ -1,0 +1,64 @@
+module Newsman
+  class OAuthError < StandardError
+    include Error
+    ACCESS_DENIED: String
+    MISSING_LISTS: String
+    SERVER_ERROR: String
+    INVALID_GRANT: String
+    INVALID_CLIENT: String
+    INVALID_REQUEST: String
+    UNSUPPORTED_GRANT_TYPE: String
+    REDIRECT_URI_MISMATCH: String
+    INVALID_TOKEN: String
+    UNSUPPORTED_TOKEN_TYPE: String
+    STATE_MISMATCH: String
+    INVALID_RESPONSE: String
+    attr_reader error: String
+    attr_reader error_description: String
+    def initialize: (String error, ?String error_description) -> void
+    def declined_by_user?: () -> bool
+  end
+
+  module OAuth
+    DEFAULT_BASE_URL: String
+    DEFAULT_TIMEOUT: Integer
+
+    class Token
+      attr_reader user_id: String
+      attr_reader api_endpoint: String
+      attr_reader lists: Array[String]
+      attr_reader username: String
+      attr_reader firstname: String
+      attr_reader lastname: String
+      def initialize: (Hash[untyped, untyped] data) -> void
+      def access_token: () -> String
+      def raw: () -> Hash[String, untyped]
+      def lists_data: () -> Hash[String, Hash[String, String]]
+      def to_options: () -> Hash[Symbol, String]
+      def client: (**untyped settings) -> Newsman::Client
+      def to_h: () -> Hash[String, untyped]
+      def to_json: (*untyped) -> String
+      def marshal_dump: () -> bot
+    end
+
+    class Client
+      attr_reader client_id: String
+      attr_reader redirect_uri: String
+      attr_reader base_url: String
+      attr_reader timeout: Numeric
+      def self.generate_state: () -> String
+      def initialize: (String client_id, redirect_uri: String, ?client_secret: String?, ?base_url: String,
+                       ?timeout: Numeric, ?transport: _Transport?) -> void
+      def authorization_url: (String state, ?Hash[untyped, untyped]? extra_params) -> String
+      def code_from_callback: (untyped callback, String? expected_state) -> String
+      def exchange_code: (String code) -> Token
+      def revoke: (String access_token) -> bool
+      def to_h: () -> Hash[String, String?]
+      def marshal_dump: () -> bot
+    end
+
+    def self.text: (untyped value) -> String
+    def self.deep_copy: [T] (T value) -> T
+    def self.lists_data: (untyped given) -> Hash[String, Hash[String, String]]
+  end
+end

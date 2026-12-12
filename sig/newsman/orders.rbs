@@ -1,0 +1,5 @@
+module Newsman
+  module Order
+    def self.create: (?Hash[String | Symbol, untyped]? data, **untyped fields) -> Hash[String, untyped]
+  end
+end

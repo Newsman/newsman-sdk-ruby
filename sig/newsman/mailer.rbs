@@ -1,0 +1,12 @@
+module Newsman
+  class TransactionalMailer
+    attr_reader list_id: Integer | String
+    attr_reader account_id: String?
+    def initialize: (Client client, list_id: Integer | String, ?account_id: String?) -> void
+    def send_email: (?Hash[untyped, untyped]? email, **untyped keys) -> Array[Hash[String, untyped]]
+    def send_raw: (String mime_message, untyped recipients) -> Array[Hash[String, untyped]]
+    def send_message: (untyped message, ?recipients: untyped) -> Array[Hash[String, untyped]]
+    def status_of: (untyped result) -> SendStatus
+    def status: (untyped send_id, untyped email) -> SendStatus
+  end
+end

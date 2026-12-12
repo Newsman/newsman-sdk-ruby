@@ -1,0 +1,23 @@
+module Newsman
+  module JSText
+    SPACE: String
+    TRIM: Regexp
+    DECIMAL: Regexp
+    WHOLE: Regexp
+    BASED: Regexp
+    IN_SCRIPT: Hash[String, String]
+    SHORT_ESCAPES: Hash[String, String]
+
+    def self.utf8: (untyped text) -> String
+    def self.valid_text?: (untyped text) -> bool
+    def self.trim: (String text) -> String
+    def self.number?: (untyped value) -> bool
+    def self.number_text: (Integer | Float value) -> String
+    def self.to_number: (String text) -> (Integer | Float)?
+    def self.parse_query: (String text) -> Array[[String, String]]
+    def self.unescape: (String text) -> String
+    def self.same_secret?: (String expected, String given) -> bool
+    def self.script_string: (String text) -> String
+    def self.escape: (Integer code) -> String
+  end
+end

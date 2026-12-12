@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The NewsMAN command line tool: run "newsman help".
+require "newsman/cli"
+
+exit Newsman::CLI.main(ARGV)

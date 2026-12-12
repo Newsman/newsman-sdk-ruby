@@ -1,0 +1,23 @@
+module Newsman
+  class TrackingScript
+    DEFAULT_SCRIPT_HOST: String
+    def self.from_settings: (untyped settings) -> TrackingScript
+    attr_reader remarketing_id: String
+    def initialize: (String remarketing_id) -> void
+    def nonce: (String? nonce) -> self
+    def script_host: (String url) -> self
+    def currency: (String? code) -> self
+    def config: (String name, untyped value) -> self
+    def without_pageview: () -> self
+    def identify: (String email, ?String? firstname, ?String? lastname) -> self
+    def view_product: (Hash[untyped, untyped] product) -> self
+    def view_list: (Enumerable[Hash[untyped, untyped]] products) -> self
+    def add_to_cart: (Hash[untyped, untyped] product) -> self
+    def remove_from_cart: (Hash[untyped, untyped] product) -> self
+    def purchase: (Hash[untyped, untyped] order, Enumerable[Hash[untyped, untyped]] products) -> self
+    def track: (String event, ?Hash[untyped, untyped]? properties) -> self
+    def run: (*untyped command_arguments) -> self
+    def render_js: () -> String
+    def render: () -> String
+  end
+end

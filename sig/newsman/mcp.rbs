@@ -1,0 +1,22 @@
+module Newsman
+  module MCP
+    PROTOCOL_VERSIONS: Array[String]
+    PARSE_ERROR: Integer
+    INVALID_REQUEST: Integer
+    METHOD_NOT_FOUND: Integer
+    INVALID_PARAMS: Integer
+    INTERNAL_ERROR: Integer
+
+    interface _Output
+      def write: (String text) -> untyped
+    end
+
+    class Server
+      attr_reader tools: Agent::Tools
+
+      def initialize: (Client client, ?allow_writes: bool, ?allow: Enumerable[String]) -> void
+      def run: (?(IO | StringIO | Enumerable[String]) input, ?_Output output) -> nil
+      def handle: (String message) -> String?
+    end
+  end
+end

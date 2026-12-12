@@ -1,0 +1,23 @@
+# NewsMAN Ruby SDK
+
+> Ruby gem (Ruby 3.3+, no runtime dependency) for the NewsMAN API V2: email, SMS and WhatsApp marketing - lists, subscribers, segments, newsletters, transactional messages, imports, ecommerce remarketing, webhooks and OAuth. It ships a command line tool (`newsman`), an MCP server (`newsman mcp`) and the same tools as Ruby objects (`Newsman::Agent::Tools`).
+
+Install with `gem install newsman-sdk` (or `gem "newsman-sdk"` in a Gemfile; the gem named `newsman` is another project; until the gem is on RubyGems: `gem "newsman-sdk", git: "https://github.com/Newsman/newsman-sdk-ruby", tag: "1.0.0"`) and load it with `require "newsman/sdk"`. Create a client with `Newsman::Client.new("<user id>-<api key>")` and call `client.<namespace>.<method>(keyword: value)`, for example `client.list.all`. Method names are the API names in snake_case (`subscriber.saveSubscribe` is `client.subscriber.save_subscribe`) and the keywords are the API's parameter names; required parameters are required keywords, optional ones left out are not sent, and `nil` is sent as null. Answers are plain Ruby values from `JSON.parse` (Hashes with String keys, Arrays). Errors are exceptions that include `Newsman::Error`: `Newsman::APIError` and its subclasses (`RateLimitError`, `AuthenticationError`, ...), `Newsman::TransportError`, `Newsman::InvalidArgumentError`. Paged reads are Enumerators (`client.paginate`). Operation names and parameters must be looked up, not guessed: run `newsman list-methods` and `newsman describe <namespace.method>`, or read the reference pages.
+
+## Documentation
+
+- [README](https://raw.githubusercontent.com/Newsman/newsman-sdk-ruby/main/README.md): install, first call, paging, errors, settings, the helpers, the command line tool
+- [Notes for AI agents](https://raw.githubusercontent.com/Newsman/newsman-sdk-ruby/main/AGENTS.md): calling conventions, helpers, traps, safety rules, the command line tool, the MCP server and the agent tools
+- [Guide](https://raw.githubusercontent.com/Newsman/newsman-sdk-ruby/main/docs/README.md): one page per subject - subscribers, messages, ecommerce, webhooks, OAuth, concurrency, data work, command line, AI agents, testing, Ruby versions and the network
+
+## API reference
+
+- [Reference pages of the SDK](https://raw.githubusercontent.com/Newsman/newsman-sdk-ruby/main/docs/reference/README.md): one page per namespace; each operation with its Ruby call, keywords, answer, error codes and what was seen in practice
+- [NewsMAN API V2 documentation](https://api.newsman.app/docs/en): every operation, by namespace
+- [OpenAPI description](https://api.newsman.app/docs/spec/en): the machine-readable source the SDK is generated from
+
+## Optional
+
+- `Newsman::Reference.describe(id)`: summary, parameters, answer, error codes, rate limit, paging and notes of an operation, as data
+- `Newsman.operation_info(id)`: Ruby name, HTTP method, parameters, effect and rate limit of an operation
+- RBS signatures of every method, in the `sig/` folder of the gem

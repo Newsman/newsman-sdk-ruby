@@ -1,0 +1,11 @@
+module Newsman
+  module Reference
+    OPERATION_NOTES: Hash[String, Array[String]]
+
+    def self.docs: () -> Hash[String, Hash[String, untyped]]
+    def self.summary: (String operation) -> String
+    def self.notes: (String operation) -> Array[String]
+    def self.noted_operations: () -> Array[String]
+    def self.describe: (String operation) -> Hash[String, untyped]?
+  end
+end

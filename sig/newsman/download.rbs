@@ -1,0 +1,32 @@
+module Newsman
+  module Download
+    DEFAULT_TIMEOUT: Integer
+    USER_AGENT: String
+
+    interface _Stream
+      def status: () -> Integer
+      def read: () -> String
+      def close: () -> void
+    end
+
+    interface _Transport
+      def open: (String url, Numeric timeout) -> _Stream
+    end
+
+    class NetHTTPTransport
+      class Stream
+        attr_reader status: Integer
+        def initialize: (untyped http, Fiber fiber, Integer status) -> void
+        def read: () -> String
+        def close: () -> void
+      end
+
+      def initialize: (?proxy: String | false | nil, ?configure: ^(untyped) -> void | nil) -> void
+      def open: (String url, Numeric timeout) -> Stream
+    end
+
+    def self.read_csv_rows: (String url, ?timeout: Numeric, ?transport: _Transport?) { (Hash[String, String] row) -> void } -> nil
+                          | (String url, ?timeout: Numeric, ?transport: _Transport?) -> Enumerator[Hash[String, String], void]
+    def self.save_csv_file: (String url, String | _ToPath path, ?timeout: Numeric, ?transport: _Transport?) -> Integer
+  end
+end

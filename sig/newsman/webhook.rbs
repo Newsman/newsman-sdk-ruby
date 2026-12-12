@@ -1,0 +1,70 @@
+module Newsman
+  module Webhook
+    FIELD: String
+    DEFAULT_MAX_BYTES: Integer
+    DEFAULT_SECRET_PARAM: String
+    LIST_EVENTS: Array[String]
+
+    module EventType
+      SUBSCRIBE: String
+      SUBSCRIBE_CONFIRM: String
+      UNSUBSCRIBE: String
+      IMPORT: String
+      BOUNCE: String
+      SPAM: String
+      VIEW: String
+      CLICK: String
+      NEWSLETTER_STATUS: String
+      WHATSAPP: String
+      REJECT: String
+    end
+
+    class Event
+      attr_reader type: String
+      attr_reader data: Hash[String, untyped]
+      attr_reader raw: Hash[String, untyped]
+      def initialize: (String type, ?Hash[untyped, untyped]? data, ?Hash[untyped, untyped]? raw) -> void
+      def subscribe?: () -> bool
+      def unsubscribe?: () -> bool
+      def should_stop_sending?: () -> bool
+      def email: () -> String
+      def hard_bounce?: () -> bool
+      def send_id: () -> String
+      def timestamp: () -> (Integer | Float)?
+      def date: () -> Time?
+      def newsletter_id: () -> String
+      def subscriber_id: () -> String
+      def subject: () -> String
+      def link: () -> String
+      def view_online_url: () -> String
+      def firstname: () -> String
+      def lastname: () -> String
+      def newsletter_status: () -> (Integer | Float)?
+      def meta: (String | Symbol name) -> untyped
+      def []: (String | Symbol name) -> untyped
+      def get: (String | Symbol name) -> untyped
+      def to_h: () -> Hash[String, untyped]
+      def to_json: (*untyped) -> String
+    end
+
+    class RackApp
+      def initialize: (?secret: String?, ?secret_param: String, ?max_bytes: Integer, ?handler: ^(Event) -> void)
+                      ?{ (Event) -> void } -> void
+      def call: (Hash[String, untyped] env) -> [Integer, Hash[String, String], Array[String]]
+    end
+
+    def self.parse: (untyped events) -> Array[Event]
+    def self.from_form: (untyped form) -> Array[Event]
+    def self.from_body: (String body, ?String? content_type, ?max_bytes: Integer) -> Array[Event]
+    def self.from_rack: (Hash[String, untyped] env, ?max_bytes: Integer) -> Array[Event]
+    def self.secret_valid?: (untyped expected, untyped given) -> bool
+    def self.decode_json: (String text) -> untyped
+    def self.events_of_field: (untyped value) -> Array[Event]
+    def self.field_of_body: (String body) -> String?
+    def self.number: (untyped value) -> (Integer | Float)?
+    def self.declared_size: (untyped value) -> Integer?
+    def self.read_input: (untyped input, Integer? declared, Integer max_bytes) -> String
+    def self.frozen_copy: [T] (T value) -> T
+    def self.thawed_copy: [T] (T value) -> T
+  end
+end

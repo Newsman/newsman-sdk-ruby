@@ -1,0 +1,35 @@
+module Newsman
+  module CSVText
+    PIECE: Integer
+
+    class Parser
+      def initialize: (?separator: String) -> void
+      def push: (String text) -> Array[Array[String]]
+      def finish: () -> Array[Array[String]]
+    end
+
+    class Decoder
+      def initialize: () -> void
+      def decode: (String bytes, ?final: bool) -> String
+    end
+
+    type source = String | IO | _ReadPartial | _Read
+
+    interface _ReadPartial
+      def readpartial: (Integer size) -> String
+    end
+
+    interface _Read
+      def read: (Integer size) -> String?
+    end
+
+    def self.parse: (String text, ?separator: String) -> Array[Array[String]]
+    def self.each_row: (source source, ?separator: String) { (Array[String] fields) -> void } -> nil
+                     | (source source, ?separator: String) -> Enumerator[Array[String], nil]
+    def self.each_record: (source source, ?separator: String) { (Hash[String, String] record) -> void } -> nil
+                        | (source source, ?separator: String) -> Enumerator[Hash[String, String], nil]
+    def self.record: (Array[String] header, Array[String] fields) -> Hash[String, String]
+    def self.generate_line: (Array[untyped] fields, ?separator: String, ?line_end: String) -> String
+    def self.generate: (Array[Array[untyped]] rows, ?separator: String, ?line_end: String) -> String
+  end
+end

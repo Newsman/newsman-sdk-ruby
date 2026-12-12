@@ -1,0 +1,26 @@
+module Newsman
+  module ImportState
+    NEW: String
+    RUNNING: String
+    FINISHED: String
+    ERROR: String
+  end
+
+  class ImportInterruptedError < StandardError
+    include Error
+    attr_reader import_ids: Array[String]
+    attr_reader subscribers_sent: Integer
+    def initialize: (Array[String] import_ids, Integer subscribers_sent, Exception reason) -> void
+  end
+
+  class SubscriberImporter
+    MAX_LINES_PER_CALL: Integer
+    MAX_BYTES_PER_CALL: Integer
+    def self.all_finished?: (Hash[String, Hash[String, untyped]] statuses) -> bool
+    def initialize: (Client client, ?lines_per_call: Integer, ?bytes_per_call: Integer,
+                     ?sleep: ^(Numeric) -> void | nil, ?now: ^() -> Numeric | nil) -> void
+    def import: (Integer | String list_id, _Each[Hash[String | Symbol, untyped]] subscribers,
+                 ?segments: Array[Integer | String]?, ?delay_seconds: Integer) -> Array[String]
+    def wait_until_done: (_Each[String] import_ids, ?timeout: Numeric, ?interval: Numeric) -> Hash[String, Hash[String, untyped]]
+  end
+end

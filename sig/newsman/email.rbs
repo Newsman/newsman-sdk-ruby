@@ -1,0 +1,20 @@
+module Newsman
+  class BuiltEmail < Data
+    attr_reader operation: String
+    attr_reader message: Hash[String, untyped]
+    attr_reader recipients: Array[Hash[String, untyped]]
+    attr_reader params: Hash[untyped, untyped]?
+    def initialize: (operation: String, message: Hash[String, untyped], recipients: Array[Hash[String, untyped]],
+                     params: Hash[untyped, untyped]?) -> void
+  end
+
+  module Email
+    MAX_CC: Integer
+
+    def self.build: (untyped email) -> BuiltEmail
+    def self.to_and_cc: (untyped recipients, ?untyped copies) -> Hash[Symbol, Array[untyped]]
+    def self.attachment_from_file: (String | _ToPath path, ?name: String?, ?content_type: String?) -> Hash[Symbol, String]
+    def self.value: (Hash[untyped, untyped] source, String key, ?untyped default) -> untyped
+    def self.person: (untyped value) -> Hash[untyped, untyped]?
+  end
+end

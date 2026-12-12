@@ -1,0 +1,200 @@
+module Newsman
+  VERSION: String
+
+  class NotGiven
+  end
+  NOT_GIVEN: NotGiven
+
+  type params = Hash[String | Symbol, untyped]
+  type risk = :read | :write | :send | :delete | :unknown
+
+  module ErrorCode
+    RATE_LIMIT: Integer
+    INVALID_AUTHORIZATION_HEADER: Integer
+    FORBIDDEN: Integer
+    NOT_FOUND: Integer
+    MISSING_PARAM: Integer
+    INTERNAL_ERROR: Integer
+    NO_SUCH_USER: Integer
+  end
+
+  module Error
+  end
+
+  class APIError < StandardError
+    include Error
+    attr_reader code: Integer
+    attr_reader operation: String
+    attr_reader status: Integer
+    def self.build: (String message, Integer code, String operation, ?Integer status) -> APIError
+    def initialize: (String message, Integer code, String operation, ?Integer status) -> void
+  end
+
+  class RateLimitError < APIError
+    def method_limit?: () -> bool
+    def client_side?: () -> bool
+    def self.client_side: (String operation, RateLimit limit, Integer allowed, Numeric wait) -> RateLimitError
+  end
+
+  class AuthenticationError < APIError
+  end
+
+  class AccessDeniedError < APIError
+  end
+
+  class MissingParameterError < APIError
+    def parameter: () -> String?
+  end
+
+  class UnknownOperationError < APIError
+  end
+
+  class ServerError < APIError
+  end
+
+  class TransportError < StandardError
+    include Error
+    attr_reader reason_code: String?
+    attr_reader original: Exception?
+    def initialize: (String message, ?reason_code: String?, ?connection_failed: bool, ?timed_out: bool,
+                     ?original: Exception?) -> void
+    def connection_failed?: () -> bool
+    def timed_out?: () -> bool
+  end
+
+  class InvalidResponseError < StandardError
+    include Error
+    attr_reader operation: String
+    attr_reader status: Integer
+    attr_reader body_excerpt: String
+    def initialize: (String message, operation: String, status: Integer, body: String) -> void
+  end
+
+  class InvalidArgumentError < ::ArgumentError
+    include Error
+  end
+
+  class RateLimit
+    attr_reader bucket: String
+    attr_reader calls: Integer
+    attr_reader seconds: Integer
+    def initialize: (bucket: String, calls: Integer, seconds: Integer) -> void
+  end
+
+  class OperationParam
+    attr_reader name: String
+    attr_reader types: String
+    attr_reader required: bool
+    def required?: () -> bool
+  end
+
+  class Operation
+    attr_reader id: String
+    attr_reader http_method: String
+    attr_reader ruby_name: String
+    attr_reader params: Array[OperationParam]
+    attr_reader csv: bool
+    attr_reader risk: risk
+    attr_reader rate_limit: RateLimit?
+    def csv?: () -> bool
+  end
+
+  def self.operations: () -> Array[String]
+  def self.namespaces: () -> Array[String]
+  def self.operation_info: (String id) -> Operation?
+  def self.read?: (String id) -> bool
+  def self.retryable?: (Exception error, repeatable: bool) -> bool
+  def self.operation_risk: (String id) -> risk
+  def self.operation_rate_limit: (String id) -> RateLimit?
+
+  type paging_style = :page | :offset | :before
+
+  class PagingInfo
+    attr_reader style: paging_style
+    attr_reader position_param: String
+    attr_reader size_param: String
+    attr_reader first: Integer
+    attr_reader default_size: Integer
+    attr_reader min_size: Integer
+    attr_reader max_size: Integer
+    attr_reader items_key: String?
+    def initialize: (style: paging_style, position_param: String, size_param: String, first: Integer,
+                     default_size: Integer, min_size: Integer, max_size: Integer, items_key: String?) -> void
+  end
+
+  def self.paged_operations: () -> Array[String]
+  def self.paging_info: (String id) -> PagingInfo?
+
+  class HTTPRequest
+    attr_accessor http_method: String
+    attr_accessor url: String
+    attr_accessor headers: Hash[String, String]
+    attr_accessor body: String?
+    def initialize: (http_method: String, url: String, headers: Hash[String, String], body: String?) -> void
+  end
+
+  class HTTPResponse
+    attr_accessor status: Integer
+    attr_accessor headers: Hash[String, String]
+    attr_accessor body: String
+    def initialize: (status: Integer, headers: Hash[String, String], body: String) -> void
+    def content_type: () -> String
+  end
+
+  interface _Transport
+    def call: (HTTPRequest request, Numeric timeout) -> HTTPResponse
+  end
+
+  interface _RateLimiter
+    def acquire: (String operation) -> void
+  end
+
+  class NetHTTPTransport
+    include _Transport
+    def initialize: (?configure: ^(untyped) -> void) -> void
+  end
+
+  class SlidingWindow
+    attr_reader share: Float
+    attr_reader max_wait: Numeric
+    def initialize: (?share: Numeric, ?max_wait: Numeric) -> void
+    def allowed: (RateLimit limit) -> Integer
+    def reserve: (Array[Float] calls, RateLimit limit, String operation, Float now) -> [Array[Float], Float]
+  end
+
+  class MemoryRateLimiter
+    include _RateLimiter
+    def initialize: (?share: Numeric, ?max_wait: Numeric, ?clock: ^() -> Float, ?sleep: ^(Numeric) -> void) -> void
+  end
+
+  class Client
+    DEFAULT_ENDPOINT: String
+    DEFAULT_TIMEOUT: Integer
+    DEFAULT_MAX_RETRIES: Integer
+    DEFAULT_RETRY_DELAY: Float
+    RATE_LIMIT_WAIT: Integer
+    MAX_QUERY_STRING_LENGTH: Integer
+
+    attr_reader endpoint: String
+    attr_reader timeout: Numeric
+    attr_reader max_retries: Integer
+    attr_reader retry_delay: Numeric
+    attr_reader rate_limiter: _RateLimiter?
+    attr_reader user_agent_suffix: String?
+    def initialize: (?String? token, ?user_id: (String | Integer)?, ?api_key: String?, **untyped settings) -> void
+    def with: (**untyped settings) -> Client
+    def user_id: () -> String
+    def user_agent: () -> String
+    def text_protection?: () -> bool
+    def pause: (Numeric seconds) -> void
+    def wait_on_rate_limit?: () -> bool
+    def call: (String operation, ?params? params, **untyped named) -> untyped
+    def call_csv: (String operation, ?params? params, **untyped named) -> String
+    def build_request: (String operation, ?params? params, ?csv: bool, **untyped named) -> HTTPRequest
+    def paginate: (String operation, ?params? params, ?page_size: Integer?, **untyped named) -> Enumerator[untyped, void]
+  end
+
+  class Namespace
+    def initialize: (Client client) -> void
+  end
+end

@@ -1,0 +1,15 @@
+module Newsman
+  class OrderSync
+    MAX_ORDERS_PER_CALL: Integer
+
+    interface _ToH
+      def to_h: () -> Hash[String | Symbol, untyped]
+    end
+
+    type order = Hash[String | Symbol, untyped] | _ToH
+
+    def initialize: (Client client, ?orders_per_call: Integer) -> void
+    def save_order: (Integer | String list_id, order order) -> (String | bool)
+    def save_orders: (Integer | String list_id, _Each[order] orders) -> Hash[String, Hash[String, untyped]]
+  end
+end

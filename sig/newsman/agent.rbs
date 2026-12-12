@@ -1,0 +1,37 @@
+module Newsman
+  module Agent
+    LIST_OPERATIONS: String
+    DESCRIBE_OPERATION: String
+    READ: String
+    WRITE: String
+    DEFAULT_MAX_ITEMS: Integer
+    MAX_MAX_ITEMS: Integer
+    MAX_RESULT_BYTES: Integer
+
+    class ToolError < StandardError
+      include Newsman::Error
+    end
+
+    def self.pattern_matches?: (String pattern, String operation) -> bool
+    def self.failure: (Exception error) -> Hash[String, untyped]
+    def self.json_text: (untyped value) -> String
+    def self.max_items: (untyped asked) -> Integer
+    def self.closest_operation: (String operation) -> String?
+
+    class Tools
+      def initialize: (Client client, ?allow_writes: bool, ?allow: Enumerable[String]) -> void
+      def allow_writes?: () -> bool
+      def tool?: (untyped name) -> bool
+      def offers?: (String operation) -> bool
+      def definitions: () -> Array[Hash[String, untyped]]
+      def specs: () -> Array[Hash[String, untyped]]
+      def instructions: () -> String
+      def list_operations: (?namespace: String, ?search: String, ?effect: String) -> Hash[String, untyped]
+      def describe_operation: (String operation) -> Hash[String, untyped]
+      def call: (untyped name, ?untyped arguments) -> untyped
+      def read: (String operation, ?Hash[String | Symbol, untyped]? params, ?all: bool, ?max_items: untyped) -> untyped
+      def write: (String operation, ?Hash[String | Symbol, untyped]? params, ?confirm: untyped, ?dry_run: untyped) -> untyped
+      def run: (untyped name, untyped arguments) -> untyped
+    end
+  end
+end
