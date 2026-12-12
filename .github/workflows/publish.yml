@@ -31,4 +31,7 @@ jobs:
           gem install --local newsman-sdk-*.gem
           ruby -e 'require "newsman/sdk"; print Newsman::VERSION, "\n"'
       - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          # The RubyGems account (newsman_integrations) that owns the gems: a new gem needs it.
+          owner: '258217'
       - run: gem push newsman-sdk-*.gem

@@ -27,12 +27,6 @@ Or in a Gemfile:
 gem "newsman-sdk"
 ```
 
-Until the gem is on RubyGems, take it from GitHub, in a Gemfile:
-
-```ruby
-gem "newsman-sdk", git: "https://github.com/Newsman/newsman-sdk-ruby", tag: "1.0.0"
-```
-
 The gem is `newsman-sdk`, and it is loaded with `require "newsman/sdk"`. The gem installs the
 `newsman` command line tool too.
 

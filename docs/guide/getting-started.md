@@ -21,12 +21,6 @@ Then run `bundle install`. Without Bundler:
 gem install newsman-sdk
 ```
 
-Until the gem is on RubyGems, take it from GitHub, in a Gemfile:
-
-```ruby
-gem "newsman-sdk", git: "https://github.com/Newsman/newsman-sdk-ruby", tag: "1.0.0"
-```
-
 The gem is named `newsman-sdk`. Load it with:
 
 ```ruby
