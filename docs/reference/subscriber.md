@@ -44,7 +44,7 @@ result = client.subscriber.add_tag(subscriber_id: subscriber_id, tag: tag)
 | Keyword | Type | Required | Description |
 |---|---|---|---|
 | `subscriber_id` | Integer or String | yes | The ID of the subscriber for which to set the tag Example: `75002` |
-| `tag` | String | yes | String representing the tag name. Example: `tag1` |
+| `tag` | String | yes | String representing the tag name. It cannot start with `tag_`. Example: `tag1` |
 
 **Answer:** boolean. boolean True if update was ok, false otherwise
 
@@ -63,6 +63,7 @@ true
 | 121 | Could not load subscriber |
 | 124 | INTERNAL ERROR / Could not update props |
 | 124 | No tag specified |
+| 124 | Tag names cannot start with tag_ |
 
 ## subscriber.addTags
 
@@ -79,7 +80,7 @@ result = client.subscriber.add_tags(subscriber_id: subscriber_id, tags: tags)
 | Keyword | Type | Required | Description |
 |---|---|---|---|
 | `subscriber_id` | Integer or String | yes | The ID of the subscriber for which to set the tags Example: `75002` |
-| `tags` | Array | yes | Array with tags. Example: `["tag1", "tag2"]` |
+| `tags` | Array | yes | Array with tags. A tag name cannot start with `tag_`. Example: `["tag1", "tag2"]` |
 
 **Answer:** boolean. boolean True if update was ok, false otherwise
 
@@ -98,6 +99,7 @@ true
 | 121 | Could not load subscriber |
 | 124 | INTERNAL ERROR / Could not update props |
 | 124 | No tags specified |
+| 124 | Tag names cannot start with tag_ |
 
 ## subscriber.addToSegment
 
@@ -352,7 +354,7 @@ result = client.subscriber.get_subscribers_batch(list_id: list_id, subscribers: 
 
 | Keyword | Type | Required | Description |
 |---|---|---|---|
-| `list_id` | Integer or String | yes | The ID of the list to which belong the subscribers whose props are to be updated Example: `407` |
+| `list_id` | Integer or String | yes | The ID of the list to which the subscribers belong Example: `407` |
 | `subscribers` | Array | yes | Array containing emails or subscriber ids Example: `["john.doe@example.com", "jane.doe@example.com"]` |
 
 **Answer:** array. array containing data for the found subscribers
@@ -604,7 +606,7 @@ result = client.subscriber.remove_tag(subscriber_id: subscriber_id, tag: tag)
 | Keyword | Type | Required | Description |
 |---|---|---|---|
 | `subscriber_id` | Integer or String | yes | The ID of the subscriber for which to set the tags Example: `75002` |
-| `tag` | String | yes | The tag name. Example: `tag1` |
+| `tag` | String | yes | The tag name. It cannot start with `tag_`. Example: `tag1` |
 
 **Answer:** boolean. boolean True if update was ok, false otherwise
 
@@ -622,6 +624,7 @@ true
 | 129 | Not allowed for subscriber with ID: %s |
 | 124 | No tag specified |
 | 124 | No tags specified |
+| 124 | Tag names cannot start with tag_ |
 
 ## subscriber.removeTags
 
@@ -638,7 +641,7 @@ result = client.subscriber.remove_tags(subscriber_id: subscriber_id, tags: tags)
 | Keyword | Type | Required | Description |
 |---|---|---|---|
 | `subscriber_id` | Integer or String | yes | The ID of the subscriber for which to set the tags Example: `75002` |
-| `tags` | Array | yes | Array with tags. Example: `["tag1", "tag2"]` |
+| `tags` | Array | yes | Array with tags. A tag name cannot start with `tag_`. Example: `["tag1", "tag2"]` |
 
 **Answer:** boolean. boolean True if update was ok, false otherwise
 
@@ -655,6 +658,7 @@ true
 | 108 | Not allowed for list_id = %s |
 | 129 | Not allowed for subscriber with ID: %s |
 | 124 | No tags specified |
+| 124 | Tag names cannot start with tag_ |
 
 ## subscriber.saveSubscribe
 

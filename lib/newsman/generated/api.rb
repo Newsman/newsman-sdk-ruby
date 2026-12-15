@@ -208,12 +208,17 @@ module Newsman
       #   `newsletter_view` - `newsletter_click` - `advanced` - `unsub` - `manual` -
       #   `ecommerce_cart_update` - `ecommerce_order_completed` - `ecommerce_product_view` -
       #   `segment_add` - `segment_remove` - `productalert_stock` - `productalert_price`
-      # @param status [Boolean, Integer, String] Status of workflow can be: - `all` - all workflows
-      #   - `0` - inactive - `1` - active
+      # @param status [Boolean, Integer, String] Status of workflow can be (case-insensitive): -
+      #   `all`, `any`, `null` or empty - all workflows - `0`, `false` or `inactive` - inactive
+      #   workflows - `1`, `true`, `active` or any other value - active workflows
       # @param start_date [Boolean, String, Time] Start of the period between which the workflow was
-      #   updated
+      #   updated: a date (YYYY-MM-DD, optionally with a time) or a Unix timestamp. A value made only
+      #   of digits is read as a timestamp. False, null, 0 or empty - no limit. Any other value is
+      #   refused (error 137).
       # @param stop_date [Boolean, String, Time] End of the period between which the workflow was
-      #   updated
+      #   updated: a date (YYYY-MM-DD, optionally with a time) or a Unix timestamp. A date sent as
+      #   YYYY-MM-DD includes that whole day. A value made only of digits is read as a timestamp.
+      #   False, null, 0 or empty - no limit. Any other value is refused (error 137).
       # @return [Array] Array with workflows. Each array item is a hash with keys: workflow_id,
       #   list_id, name, type, key, key_recurrent, recurrence, modified_at, status, version, stats,
       #   preview_link, preview_images, allow_reprocess, allow_import_process, workflow_frequency,
@@ -224,6 +229,7 @@ module Newsman
       #     required param stop_date
       #   - 101: Not allowed for list_id = %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 137: Invalid date/time
       #   - 13001: Invalid workflow type
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def all(list_id:, name:, type:, status:, start_date:, stop_date:)
@@ -2054,7 +2060,8 @@ module Newsman
       #   saved. The possible keys are the settings that getIntegrationMapping returns for the
       #   integration, and a setting that was never saved is left out. The values are returned as they
       #   were saved (an optional setting saved as null is null); older ones may be numbers where text
-      #   was sent.
+      #   was sent. `metadata` comes back as the object that was saved; one saved empty comes back as
+      #   an empty list.
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param list_id / Missing required param integration
       #   - 101: Not allowed for list_id = %s
@@ -2091,8 +2098,13 @@ module Newsman
       #   `platform_server_ip` - the server ip - `platform_language` - eg: PHP -
       #   `platform_language_version` - eg: 8.0 - `platform_has_products` - whether the website has
       #   products (only for `wordpress`): 1 or any other non-zero number, true, "yes" or "on" for
-      #   yes; 0, false, "no" or "off" for no. It is saved as 1 or 0 `pynbooking` and `quicksell`
-      #   accept only the three required settings.
+      #   yes; 0, false, "no" or "off" for no. It is saved as 1 or 0 - `metadata` - optional, every
+      #   integration: a JSON object with any data the plugin needs to keep, for example
+      #   `{"endpoints": ["/reservation/list/", "/invoice/list/"]}`. Values may be text, numbers,
+      #   booleans, null, lists and objects, at most 5 levels deep and 32 KB as JSON; keys must not be
+      #   empty, contain a dot or start with `$`. Each call that sends it replaces the whole saved
+      #   object; null clears it. `pynbooking` and `quicksell` accept only the three required settings
+      #   and `metadata`.
       # @return [Boolean] Always true; a call that fails returns an error
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param list_id / Missing required param integration / Missing
@@ -2245,12 +2257,34 @@ module Newsman
         invoke("list.getProps", { "list_id" => list_id }, ["list_id"])
       end
 
+      # Returns the names of the tags saved for the subscribers of a list.
+      #
+      # Returns the names of the tags saved for the subscribers of a list. It can include tags that
+      # no subscriber has any more. The names can be sent as they are to `subscriber.addTags` and
+      # `subscriber.removeTags`, except a name that itself starts with `tag_`, which they refuse.
+      #
+      # API operation: list.getSubscriberTags (GET).
+      #
+      # @param list_id [Integer, String] The ID of the list from which to identify the SMTP account
+      # @return [Array] array List of tag names
+      # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
+      #   - 407: Missing required param list_id
+      #   - 101: Not allowed for list_id = %s / No such list with ID: %s
+      #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
+      def get_subscriber_tags(list_id:)
+        invoke("list.getSubscriberTags", { "list_id" => list_id }, ["list_id"])
+      end
+
       # Returns the custom variables for the subscribers of a list.
+      #
+      # Returns the custom variables for the subscribers of a list. Tags and the variables NewsMAN
+      # uses internally are not included; for tags use `list.getSubscriberTags`.
       #
       # API operation: list.getSubscriberVariables (GET).
       #
       # @param list_id [Integer, String] The ID of the list for which to get the variables
-      # @return [Array] array Hash array
+      # @return [Array] array List of variables, each with its name and type
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param list_id
       #   - 101: Not allowed for list_id = %s / No such list with ID: %s
@@ -2265,8 +2299,11 @@ module Newsman
       # API operation: list.getSubscribers (GET).
       #
       # @param list_id [Integer, String] The ID of the list for which to get the subscribers
-      # @param status [String] Can be: subscribed, unsubscribed, bounced, spam, inactivated
-      #   (lowercase)
+      # @param status [String] The subscribers to return (case-insensitive): - `subscribed` -
+      #   subscribed, active and not bounced (the default when the value is empty or null) -
+      #   `unsubscribed` - unsubscribed - `bounced` - bounced - `inactivated` - inactive (the response
+      #   labels them `inactive`) Any other value is refused with error 110. Subscribers who reported
+      #   spam are listed by `download.reported_spam`.
       # @param since [nil, String, Time] Date since joining the list (>=), UTC date, format:
       #   YYYY-MM-DD HH:mm:ss. NewsMAN requires it; the SDK sends null when it is left out.
       # @param start_page [Integer, nil] Optional, for large lists. The page number to start.
@@ -2282,6 +2319,7 @@ module Newsman
       #     param since / Missing required param start_page / Missing required param limit
       #   - 101: Not allowed for list_id = %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 110: Invalid status: use subscribed, unsubscribed, bounced or inactivated
       #   - 137: Invalid date/time
       #   - 801: Database error / Please start from the first page and traverse pages
       #     consecutively. The first page is 0
@@ -2456,23 +2494,28 @@ module Newsman
       # API operation: list.subscribersHistory (GET).
       #
       # @param list_id [Integer, String] The ID of the list for which to get the history
-      # @param count [Integer, String] number of entries to return. Use for pagination. Maximum
-      #   value is 5000
-      # @param before_timestamp [String] If greater than 0, only entries before this timestamp
-      #   (microtime) will de returned. Use for pagination. Example: 1503058928.0391
+      # @param count [Integer, String] Number of entries to return, a whole number from 1 to 5000.
+      #   Any other value is refused (error 12).
+      # @param before_timestamp [String] Cursor for paging, newest first. Pass the `history_id`
+      #   (recommended) or the `timestamp` of the last entry received; only older entries are
+      #   returned. Only the `history_id` pages exactly: with a `timestamp`, entries written up to
+      #   about 0.1 ms before it may be skipped. A timestamp is seconds with an optional fraction
+      #   (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the newest entry. Any other
+      #   value is refused (error 12).
       # @return [Array] array Hash array, each history item contains the following fields:
       #   subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the
       #   newsletter on which the action was made, url - the URL of the link on which the action was
       #   made, newsletter_subject - the subject the newsletter on which the action was made, date -
       #   the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view,
-      #   click, bounce, spam, unsubscribe), timestamp - the date of the action in microtime timestamp
-      #   format, should be used for pagination
+      #   click, bounce, spam, unsubscribe), timestamp - the date of the action as a Unix timestamp
+      #   with a fraction, history_id - the id of the history entry; both can be used for pagination
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param list_id / Missing required param count / Missing required
       #     param before_timestamp
       #   - 101: Not allowed for list_id = %s / No such list with ID: %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
-      #   - 12: Count cannot be higher than 5000
+      #   - 12: Count must be between 1 and 5000 / Invalid before_timestamp: use seconds with an
+      #     optional fraction, or a history_id
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def subscribers_history(list_id:, count:, before_timestamp:)
         invoke(
@@ -2597,10 +2640,12 @@ module Newsman
       #   was created. Optional.
       # @param stop_date [Boolean, String, Time] End of the period between which the newsletter was
       #   created. Optional.
-      # @param status [Boolean, Integer, String] Status of newsletter can be: - `all` - all
-      #   newsletters - `-1` - cancelled - `0` - unconfirmed (new) - `1` - confirmed - `2` - sending -
-      #   `3` - paused - `4` - resumed sending - `5` - sent (finished) - a comma separated combination
-      #   of previous statuses, eg: `1,5`. Optional.
+      # @param status [Boolean, Integer, String] Status of newsletter, as a number or a word
+      #   (case-insensitive): - `all` or `any` - all newsletters (also when empty, null or false) -
+      #   `-1` or `cancelled` - `0` or `unconfirmed` (new) - `1` or `confirmed` (also when true) - `2`
+      #   or `sending` - `3` or `paused` - `4` or `resumed` (resumed sending) - `5` or `sent`
+      #   (finished) - a comma separated combination of the above, eg: `1,5` or `confirmed,sent` Any
+      #   other value is refused with error 1318. Optional.
       # @param start [Integer, String] Optional, for large lists. The page number to start. Defaults
       #   to first page (page = 0). Optional.
       # @param limit [Integer, String] Optional, for large lists. The number of results to return
@@ -2614,6 +2659,8 @@ module Newsman
       #   - 407: Missing required param list_id
       #   - 101: Not allowed for list_id = %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 1318: Invalid status: use -1 to 5 or cancelled, unconfirmed, confirmed, sending,
+      #     paused, resumed, sent, comma separated, or all
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def all(
         list_id:,
@@ -2657,10 +2704,12 @@ module Newsman
       #   was created. Optional.
       # @param stop_date [Boolean, String, Time] End of the period between which the newsletter was
       #   created. Optional.
-      # @param status [Boolean, Integer, String] Status of newsletter can be: - `all` - all
-      #   newsletters - `-1` - cancelled - `0` - unconfirmed (new) - `1` - confirmed - `2` - sending -
-      #   `3` - paused - `4` - resumed sending - `5` - sent (finished) - a comma separated combination
-      #   of previous statuses, eg: `1,5`. Optional.
+      # @param status [Boolean, Integer, String] Status of newsletter, as a number or a word
+      #   (case-insensitive): - `all` or `any` - all newsletters (also when empty, null or false) -
+      #   `-1` or `cancelled` - `0` or `unconfirmed` (new) - `1` or `confirmed` (also when true) - `2`
+      #   or `sending` - `3` or `paused` - `4` or `resumed` (resumed sending) - `5` or `sent`
+      #   (finished) - a comma separated combination of the above, eg: `1,5` or `confirmed,sent` Any
+      #   other value is refused with error 1318. Optional.
       # @param start [Integer, String] Optional, for large lists. The page number to start. Defaults
       #   to first page (page = 0). Optional.
       # @param limit [Integer, String] Optional, for large lists. The number of results to return
@@ -2672,6 +2721,8 @@ module Newsman
       #   - 407: Missing required param list_id
       #   - 101: Not allowed for list_id = %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 1318: Invalid status: use -1 to 5 or cancelled, unconfirmed, confirmed, sending,
+      #     paused, resumed, sent, comma separated, or all
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def all_csv(
         list_id:,
@@ -3132,22 +3183,27 @@ module Newsman
       # API operation: newsletter.subscribersHistory (GET).
       #
       # @param newsletter_id [Integer, String] The ID of the newsletter for which to get the history
-      # @param count [Integer, String] number of entries to return. Use for pagination. Maximum
-      #   value is 5000
-      # @param before_timestamp [String] If greater than 0, only entries before this timestamp
-      #   (microtime) will de returned. Use for pagination. Example: 1503058928.0391
+      # @param count [Integer, String] Number of entries to return, a whole number from 1 to 5000.
+      #   Any other value is refused (error 12).
+      # @param before_timestamp [String] Cursor for paging, newest first. Pass the `history_id`
+      #   (recommended) or the `timestamp` of the last entry received; only older entries are
+      #   returned. Only the `history_id` pages exactly: with a `timestamp`, entries written up to
+      #   about 0.1 ms before it may be skipped. A timestamp is seconds with an optional fraction
+      #   (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the newest entry. Any other
+      #   value is refused (error 12).
       # @return [Array] array Hash array, each history item contains the following fields:
       #   subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the
       #   newsletter on which the action was made, url - the URL of the link on which the action was
       #   made, newsletter_subject - the subject the newsletter on which the action was made, date -
       #   the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view,
-      #   click, bounce, spam, unsubscribe), timestamp - the date of the action in microtime timestamp
-      #   format, should be used for pagination
+      #   click, bounce, spam, unsubscribe), timestamp - the date of the action as a Unix timestamp
+      #   with a fraction, history_id - the id of the history entry; both can be used for pagination
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param newsletter_id / Missing required param count / Missing
       #     required param before_timestamp
       #   - 131: No such newsletter with ID: %s. / No such newsletter with ID: %s
-      #   - 12: Count cannot be higher than 5000
+      #   - 12: Count must be between 1 and 5000 / Invalid before_timestamp: use seconds with an
+      #     optional fraction, or a history_id
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def subscribers_history(newsletter_id:, count:, before_timestamp:)
         invoke(
@@ -3339,7 +3395,7 @@ module Newsman
       # website. Only purchases with validated data will be saved. Saving the purchases will be done
       # in the background.
       #
-      # **Rate limit:** calls to this method are not counted against any limit.
+      # **Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrdersFromXML`.
       #
       # API operation: remarketing.saveOrders (POST).
       #
@@ -3395,7 +3451,7 @@ module Newsman
       # list that are linked to the website. Only purchases with validated data will be saved.
       # Saving the purchases will be done in the background.
       #
-      # **Rate limit:** calls to this method are not counted against any limit.
+      # **Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrders`.
       #
       # API operation: remarketing.saveOrdersFromXML (POST).
       #
@@ -3797,10 +3853,12 @@ module Newsman
       #   created
       # @param stop_date [Boolean, String, Time] End of the period between which the campaign was
       #   created
-      # @param status [Boolean, Integer, String] Status of newsletter can be: - `all` - all
-      #   newsletters - `-1` - cancelled - `0` - unconfirmed (new) - `1` - confirmed - `2` - sending -
-      #   `3` - paused - `4` - resumed sending - `5` - sent (finished) - a comma separated combination
-      #   of previous statuses, eg: `1,5`
+      # @param status [Boolean, Integer, String] Status of campaign, as a number or a word
+      #   (case-insensitive): - `all` or `any` - all campaigns (also when empty, null or false) - `-1`
+      #   or `cancelled` - `0` or `unconfirmed` (new) - `1` or `confirmed` (also when true) - `2` or
+      #   `sending` - `3` or `paused` - `4` or `resumed` (resumed sending) - `5` or `sent` (finished)
+      #   - a comma separated combination of the above, eg: `1,5` or `confirmed,sent` Any other value
+      #   is refused with error 1318.
       # @param start [Integer, String] Optional, for large lists. The page number to start. Defaults
       #   to first page (page = 0). Optional.
       # @param limit [Integer, String] Optional, for large lists. The number of results to return
@@ -3812,6 +3870,8 @@ module Newsman
       #     required param stop_date / Missing required param status
       #   - 101: Not allowed for list_id = %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 1318: Invalid status: use -1 to 5 or cancelled, unconfirmed, confirmed, sending,
+      #     paused, resumed, sent, comma separated, or all
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def all_campaigns(
         list_id:,
@@ -3886,22 +3946,27 @@ module Newsman
       # API operation: sms.campaignSubscribersHistory (GET).
       #
       # @param campaign_id [Integer, String] The ID of the campaign for which to get the history
-      # @param count [Integer, String] number of entries to return. Use for pagination. Maximum
-      #   value is 5000
-      # @param before_timestamp [String] If greater than 0, only entries before this timestamp
-      #   (microtime) will de returned. Use for pagination. Example: 1503058928.0391
+      # @param count [Integer, String] Number of entries to return, a whole number from 1 to 5000.
+      #   Any other value is refused (error 12).
+      # @param before_timestamp [String] Cursor for paging, newest first. Pass the `history_id`
+      #   (recommended) or the `timestamp` of the last entry received; only older entries are
+      #   returned. Only the `history_id` pages exactly: with a `timestamp`, entries written up to
+      #   about 0.1 ms before it may be skipped. A timestamp is seconds with an optional fraction
+      #   (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the newest entry. Any other
+      #   value is refused (error 12).
       # @return [Array] array Hash array, each history item contains the following fields:
       #   subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the
       #   newsletter on which the action was made, url - the URL of the link on which the action was
       #   made, newsletter_subject - the subject the newsletter on which the action was made, date -
       #   the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view,
-      #   click, bounce, spam, unsubscribe), timestamp - the date of the action in microtime timestamp
-      #   format, should be used for pagination
+      #   click, bounce, spam, unsubscribe), timestamp - the date of the action as a Unix timestamp
+      #   with a fraction, history_id - the id of the history entry; both can be used for pagination
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param campaign_id / Missing required param count / Missing
       #     required param before_timestamp
       #   - 131: No such newsletter with ID: %s. / No such campaign with ID: %s
-      #   - 12: Count cannot be higher than 5000
+      #   - 12: Count must be between 1 and 5000 / Invalid before_timestamp: use seconds with an
+      #     optional fraction, or a history_id
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def campaign_subscribers_history(campaign_id:, count:, before_timestamp:)
         invoke(
@@ -4439,7 +4504,7 @@ module Newsman
       # API operation: subscriber.addTag (POST).
       #
       # @param subscriber_id [Integer, String] The ID of the subscriber for which to set the tag
-      # @param tag [String] String representing the tag name.
+      # @param tag [String] String representing the tag name. It cannot start with `tag_`.
       # @return [Boolean] boolean True if update was ok, false otherwise
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param subscriber_id / Missing required param tag
@@ -4447,7 +4512,8 @@ module Newsman
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
       #   - 129: Not allowed for subscriber with ID: %s
       #   - 121: Could not load subscriber
-      #   - 124: INTERNAL ERROR / Could not update props / No tag specified
+      #   - 124: INTERNAL ERROR / Could not update props / No tag specified / Tag names cannot
+      #     start with tag_
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def add_tag(subscriber_id:, tag:)
         invoke(
@@ -4465,7 +4531,7 @@ module Newsman
       # API operation: subscriber.addTags (POST).
       #
       # @param subscriber_id [Integer, String] The ID of the subscriber for which to set the tags
-      # @param tags [Array] Array with tags.
+      # @param tags [Array] Array with tags. A tag name cannot start with `tag_`.
       # @return [Boolean] boolean True if update was ok, false otherwise
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param subscriber_id / Missing required param tags
@@ -4473,7 +4539,8 @@ module Newsman
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
       #   - 129: Not allowed for subscriber with ID: %s
       #   - 121: Could not load subscriber
-      #   - 124: INTERNAL ERROR / Could not update props / No tags specified
+      #   - 124: INTERNAL ERROR / Could not update props / No tags specified / Tag names cannot
+      #     start with tag_
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def add_tags(subscriber_id:, tags:)
         invoke(
@@ -4645,8 +4712,7 @@ module Newsman
       #
       # API operation: subscriber.getSubscribersBatch (GET).
       #
-      # @param list_id [Integer, String] The ID of the list to which belong the subscribers whose
-      #   props are to be updated
+      # @param list_id [Integer, String] The ID of the list to which the subscribers belong
       # @param subscribers [Array] Array containing emails or subscriber ids
       # @return [Array] array containing data for the found subscribers
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
@@ -4827,14 +4893,14 @@ module Newsman
       # API operation: subscriber.removeTag (POST).
       #
       # @param subscriber_id [Integer, String] The ID of the subscriber for which to set the tags
-      # @param tag [String] The tag name.
+      # @param tag [String] The tag name. It cannot start with `tag_`.
       # @return [Boolean] boolean True if update was ok, false otherwise
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param subscriber_id / Missing required param tag
       #   - 101: Not allowed for list_id = %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
       #   - 129: Not allowed for subscriber with ID: %s
-      #   - 124: No tag specified / No tags specified
+      #   - 124: No tag specified / No tags specified / Tag names cannot start with tag_
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def remove_tag(subscriber_id:, tag:)
         invoke(
@@ -4852,14 +4918,14 @@ module Newsman
       # API operation: subscriber.removeTags (POST).
       #
       # @param subscriber_id [Integer, String] The ID of the subscriber for which to set the tags
-      # @param tags [Array] Array with tags.
+      # @param tags [Array] Array with tags. A tag name cannot start with `tag_`.
       # @return [Boolean] boolean True if update was ok, false otherwise
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param subscriber_id / Missing required param tags
       #   - 101: Not allowed for list_id = %s
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
       #   - 129: Not allowed for subscriber with ID: %s
-      #   - 124: No tags specified
+      #   - 124: No tags specified / Tag names cannot start with tag_
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def remove_tags(subscriber_id:, tags:)
         invoke(
@@ -5605,9 +5671,10 @@ module Newsman
       #
       # @param list_id [Integer, String] The ID of the list from which to identify the SMTP account
       # @param mime_message [String] The mime encoded message
-      # @param recipients [Array, Hash] Array containing the message recipients. Each item must be
-      #   an array with the following keys: - `email` (required) - `name` (optional, may be empty
-      #   string) - `params` (optional - key / value array with props)
+      # @param recipients [Array, Hash] Array of the recipients' email addresses, as strings (for
+      #   example `["john@example.com"]`). Names and per-recipient params aren't supported here: the
+      #   MIME message carries its own headers. An item that isn't a non-empty string is refused with
+      #   error 17002.
       # @param account_id [Boolean, String] The id of a specific SMTP ACCOUNT through which to send
       #   (optional). Optional.
       # @return [Array] Array containing a list of dict items (email, status, reason, send_id) for
@@ -5620,7 +5687,7 @@ module Newsman
       #   - 17003: Could not find the SMTP account
       #   - 17004: The SMTP account is inactive
       #   - 17001: Message may not be empty
-      #   - 17002: Recipients may not be empty
+      #   - 17002: Recipients may not be empty / Recipients must be email address strings
       #   - 17005: Could not send message: [error_reason]
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def message_send_raw(list_id:, mime_message:, recipients:, account_id: NOT_GIVEN)
@@ -5869,32 +5936,67 @@ module Newsman
         invoke("webhook.removeListWebhook", { "list_id" => list_id }, ["list_id"])
       end
 
-      # Sets webhook settings on a list
+      # Sets the webhook of a list: its URL and the events it receives.
+      #
+      # Sets the webhook of a list: its URL and the events it receives. WhatsApp messages can go to
+      # a separate HTTPS URL with its own Bearer secret (webhook_whatsapp_url and
+      # webhook_whatsapp_secret).
       #
       # API operation: webhook.setListWebhook (POST).
       #
       # @param list_id [Integer, String] The ID of the list for which to activate webhook settings
-      # @param webhook_url [String] The URL of the webhook where data will be sent
-      # @param events [Array, Hash] The events for which to send data. The value can be one of:
-      #   "import", "subscribe", "newsletter_status", "unsub", "spam", "bounce", "view", "click",
-      #   "whatsapp"
+      # @param webhook_url [String] The URL of the webhook where data will be sent. Required in
+      #   every call, also when only the WhatsApp settings change
+      # @param events [Array, Hash] The events for which to send data. Each value is one of:
+      #   "import", "subscribe", "newsletter_status", "unsub", "spam", "bounce", "view", "click" or
+      #   "whatsapp". When the list has a webhook_whatsapp_url, "whatsapp" sends it the messages
+      #   received and those sent from the NewsMAN manager or the WhatsApp Business app,
+      #   near-instantly, as JSON with the Bearer secret. Otherwise only the messages received are
+      #   sent, to webhook_url together with the other events. "whatsapp_echo" is an older name for
+      #   "whatsapp", used only with a webhook_whatsapp_url; "whatsapp_status" is accepted, but
+      #   nothing is sent for it
+      # @param webhook_secret [String] (Deprecated) Use webhook_whatsapp_url and
+      #   webhook_whatsapp_secret. While the list has no webhook_whatsapp_url, setting this secret
+      #   makes an https webhook_url receive the WhatsApp messages as webhook_whatsapp_url would. If
+      #   missing or empty, the stored secret is kept; removeListWebhook removes it. Optional.
+      # @param webhook_whatsapp_url [String] (Optional) Separate HTTPS URL that receives the list's
+      #   WhatsApp messages of type text, image, document, audio, video and sticker. Messages of other
+      #   types (such as locations, buttons, interactive replies, contacts and reactions) are not
+      #   sent. If missing, the stored URL is kept; an empty string removes the stored URL and its
+      #   secret. Optional.
+      # @param webhook_whatsapp_secret [String] (Optional) Bearer secret sent to
+      #   webhook_whatsapp_url. Required when that URL is new or changed. If missing or empty, the
+      #   stored secret is kept; sent without the URL, it replaces the secret of the stored URL.
+      #   Optional.
       # @return [Boolean] Always true; a failure is returned as an error
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param list_id / Missing required param webhook_url / Missing
       #     required param events
       #   - 101: Not allowed for list_id = %s / No such list
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
-      #   - 1901: Missing webhook url or events
+      #   - 206: Invalid webhook_whatsapp_secret: must not contain spaces or control characters
+      #   - 1901: Missing webhook url or events / Missing webhook_whatsapp_secret for WhatsApp
+      #     omnichannel / Missing webhook_whatsapp_url for WhatsApp omnichannel
       #   - 1902: Invalid webhook url
       #   - 1903: Invalid webhook event
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
-      def set_list_webhook(list_id:, webhook_url:, events:)
+      def set_list_webhook(
+        list_id:,
+        webhook_url:,
+        events:,
+        webhook_secret: NOT_GIVEN,
+        webhook_whatsapp_url: NOT_GIVEN,
+        webhook_whatsapp_secret: NOT_GIVEN
+      )
         invoke(
           "webhook.setListWebhook",
           {
             "list_id" => list_id,
             "webhook_url" => webhook_url,
-            "events" => events
+            "events" => events,
+            "webhook_secret" => webhook_secret,
+            "webhook_whatsapp_url" => webhook_whatsapp_url,
+            "webhook_whatsapp_secret" => webhook_whatsapp_secret
           },
           ["list_id", "webhook_url", "events"]
         )
@@ -5992,7 +6094,10 @@ module Newsman
         invoke("whatsapp.getDefaultPhoneNumber", { "list_id" => list_id }, ["list_id"])
       end
 
-      # Returns allowed mapping keys for a list (built-ins + custom list fields)
+      # Returns allowed mapping keys for a list (built-ins + custom list fields).
+      #
+      # Returns allowed mapping keys for a list (built-ins + custom list fields). Tags and the
+      # variables NewsMAN uses internally are not included
       #
       # API operation: whatsapp.getMappingOptions (GET).
       #
@@ -6088,6 +6193,179 @@ module Newsman
             "offset" => offset
           },
           ["list_id"]
+        )
+      end
+
+      # Sends a WhatsApp session audio message (aac, amr, mp3, m4a or ogg) inside the 24-hour
+      # customer-care window.
+      #
+      # Sends a WhatsApp session audio message (aac, amr, mp3, m4a or ogg) inside the 24-hour
+      # customer-care window. Uploads audio_base64 to Meta media then sends type=audio. mime_type is
+      # required unless audio_base64 is a data:audio/...;base64 URL. Max decoded size 16MB. Does not
+      # trigger automations.
+      #
+      # API operation: whatsapp.sendAudio (POST).
+      #
+      # @param list_id [Integer, String] The ID of the list from which to identify the SMTP account
+      # @param to [String] Recipient phone number (digits only; non-digits are stripped)
+      # @param audio_base64 [String] Audio bytes as base64, or a data:audio/...;base64,... string.
+      #   The type must be written without parameters such as codecs=opus
+      # @param mime_type [String] (Optional if data URL) audio/aac, audio/amr, audio/mpeg, audio/mp4
+      #   or audio/ogg, without parameters such as codecs=opus. Optional.
+      # @param phone_number_id [String] (Optional) Meta phone_number_id to send from. If missing,
+      #   uses the list default or the first available number. Optional.
+      # @return [Array, Hash] struct|array Object with success, message_id, phone_number_id,
+      #   media_id and response
+      # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
+      #   - 407: Missing required param list_id / Missing required param to / Missing required
+      #     param audio_base64
+      #   - 101: Not allowed for list_id = %s / No such list with ID: %s
+      #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 203: Could not create temp file for media / Could not write temp media file
+      #   - 206: Audio exceeds maximum size of 16777216 bytes / Invalid audio_base64 / Invalid
+      #     phone_number_id for this list WhatsApp business
+      #   - 304: Missing audio_base64 / Missing mime_type / Missing recipient phone number /
+      #     WhatsApp not configured for this list (missing access token) / WhatsApp not configured
+      #     for this list (missing business_id) / WhatsApp phone_number_id not set for this list
+      #   - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+      #     instead
+      #   - 21002: Unsupported audio type: %s
+      #   - 21003: Failed to send WhatsApp audio message
+      # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
+      def send_audio(list_id:, to:, audio_base64:, mime_type: NOT_GIVEN, phone_number_id: NOT_GIVEN)
+        invoke(
+          "whatsapp.sendAudio",
+          {
+            "list_id" => list_id,
+            "to" => to,
+            "audio_base64" => audio_base64,
+            "mime_type" => mime_type,
+            "phone_number_id" => phone_number_id
+          },
+          ["list_id", "to", "audio_base64"]
+        )
+      end
+
+      # Sends a WhatsApp session document (PDF, TXT, DOC/DOCX, XLS/XLSX or PPT/PPTX) inside the
+      # 24-hour customer-care window.
+      #
+      # Sends a WhatsApp session document (PDF, TXT, DOC/DOCX, XLS/XLSX or PPT/PPTX) inside the
+      # 24-hour customer-care window. Uploads document_base64 to Meta media then sends
+      # type=document. Max decoded size 16MB. Does not trigger automations.
+      #
+      # API operation: whatsapp.sendDocument (POST).
+      #
+      # @param list_id [Integer, String] The ID of the list from which to identify the SMTP account
+      # @param to [String] Recipient phone number (digits only; non-digits are stripped)
+      # @param document_base64 [String] Document bytes as base64, or a data:<type>;base64,... string
+      # @param mime_type [String] (Optional) application/pdf, text/plain, application/msword,
+      #   application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+      #   application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,
+      #   application/vnd.ms-powerpoint or
+      #   application/vnd.openxmlformats-officedocument.presentationml.presentation. If missing, the
+      #   type of the data URL is used, otherwise application/pdf. Optional.
+      # @param caption [String] (Optional) Caption shown with the document. Optional.
+      # @param filename [String] (Optional) Filename shown in WhatsApp. Characters other than
+      #   unaccented letters, digits, dots, hyphens and underscores are replaced with underscores, and
+      #   the extension of the document type is added when it is missing. If missing, the recipient
+      #   sees a generated name, so it is best to send it. Optional.
+      # @param phone_number_id [String] (Optional) Meta phone_number_id to send from. If missing,
+      #   uses the list default or the first available number. Optional.
+      # @return [Array, Hash] struct|array Object with success, message_id, phone_number_id,
+      #   media_id and response
+      # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
+      #   - 407: Missing required param list_id / Missing required param to / Missing required
+      #     param document_base64
+      #   - 101: Not allowed for list_id = %s / No such list with ID: %s
+      #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 203: Could not create temp file for document / Could not write temp document file
+      #   - 206: Document exceeds maximum size of 16777216 bytes / Invalid document_base64 /
+      #     Invalid phone_number_id for this list WhatsApp business
+      #   - 304: Missing document_base64 / Missing recipient phone number / WhatsApp not
+      #     configured for this list (missing access token) / WhatsApp not configured for this list
+      #     (missing business_id) / WhatsApp phone_number_id not set for this list
+      #   - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+      #     instead
+      #   - 21002: Unsupported document type: %s
+      #   - 21003: Failed to send WhatsApp document message
+      # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
+      def send_document(
+        list_id:,
+        to:,
+        document_base64:,
+        mime_type: NOT_GIVEN,
+        caption: NOT_GIVEN,
+        filename: NOT_GIVEN,
+        phone_number_id: NOT_GIVEN
+      )
+        invoke(
+          "whatsapp.sendDocument",
+          {
+            "list_id" => list_id,
+            "to" => to,
+            "document_base64" => document_base64,
+            "mime_type" => mime_type,
+            "caption" => caption,
+            "filename" => filename,
+            "phone_number_id" => phone_number_id
+          },
+          ["list_id", "to", "document_base64"]
+        )
+      end
+
+      # Sends a WhatsApp session image inside the 24-hour customer-care window.
+      #
+      # Sends a WhatsApp session image inside the 24-hour customer-care window. Uploads image_base64
+      # to Meta media then sends type=image. mime_type is required unless image_base64 is a
+      # data:image/...;base64 URL. Max decoded size 5MB. Does not trigger automations.
+      #
+      # API operation: whatsapp.sendImage (POST).
+      #
+      # @param list_id [Integer, String] The ID of the list from which to identify the SMTP account
+      # @param to [String] Recipient phone number (digits only; non-digits are stripped)
+      # @param image_base64 [String] Image bytes as base64, or a data:image/...;base64,... string
+      # @param mime_type [String] (Optional if data URL) image/jpeg, image/png, image/webp, or
+      #   image/gif. Optional.
+      # @param caption [String] (Optional) Caption shown with the image. Optional.
+      # @param phone_number_id [String] (Optional) Meta phone_number_id to send from. If missing,
+      #   uses the list default or the first available number. Optional.
+      # @return [Array, Hash] struct|array Object with success, message_id, phone_number_id,
+      #   media_id and response
+      # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
+      #   - 407: Missing required param list_id / Missing required param to / Missing required
+      #     param image_base64
+      #   - 101: Not allowed for list_id = %s / No such list with ID: %s
+      #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 203: Could not create temp file for image / Could not write temp image file
+      #   - 206: Image exceeds maximum size of 5242880 bytes / Invalid image_base64 / Invalid
+      #     phone_number_id for this list WhatsApp business
+      #   - 304: Missing image_base64 / Missing mime_type / Missing recipient phone number /
+      #     WhatsApp not configured for this list (missing access token) / WhatsApp not configured
+      #     for this list (missing business_id) / WhatsApp phone_number_id not set for this list
+      #   - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+      #     instead
+      #   - 21002: Unsupported image type: %s
+      #   - 21003: Failed to send WhatsApp image message
+      # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
+      def send_image(
+        list_id:,
+        to:,
+        image_base64:,
+        mime_type: NOT_GIVEN,
+        caption: NOT_GIVEN,
+        phone_number_id: NOT_GIVEN
+      )
+        invoke(
+          "whatsapp.sendImage",
+          {
+            "list_id" => list_id,
+            "to" => to,
+            "image_base64" => image_base64,
+            "mime_type" => mime_type,
+            "caption" => caption,
+            "phone_number_id" => phone_number_id
+          },
+          ["list_id", "to", "image_base64"]
         )
       end
 
@@ -6220,6 +6498,58 @@ module Newsman
         )
       end
 
+      # Sends a WhatsApp session sticker (WebP) inside the 24-hour customer-care window.
+      #
+      # Sends a WhatsApp session sticker (WebP) inside the 24-hour customer-care window. Uploads
+      # sticker_base64 to Meta media then sends type=sticker. Max decoded size 500KB. Does not
+      # trigger automations.
+      #
+      # API operation: whatsapp.sendSticker (POST).
+      #
+      # @param list_id [Integer, String] The ID of the list from which to identify the SMTP account
+      # @param to [String] Recipient phone number (digits only; non-digits are stripped)
+      # @param sticker_base64 [String] WebP bytes as base64, or a data:image/webp;base64,... string
+      # @param mime_type [String] (Optional) Only image/webp, which is also the default. Optional.
+      # @param phone_number_id [String] (Optional) Meta phone_number_id to send from. If missing,
+      #   uses the list default or the first available number. Optional.
+      # @return [Array, Hash] struct|array Object with success, message_id, phone_number_id,
+      #   media_id and response
+      # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
+      #   - 407: Missing required param list_id / Missing required param to / Missing required
+      #     param sticker_base64
+      #   - 101: Not allowed for list_id = %s / No such list with ID: %s
+      #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 203: Could not create temp file for media / Could not write temp media file
+      #   - 206: Invalid phone_number_id for this list WhatsApp business / Invalid sticker_base64
+      #     / Sticker exceeds maximum size of 512000 bytes
+      #   - 304: Missing recipient phone number / Missing sticker_base64 / WhatsApp not configured
+      #     for this list (missing access token) / WhatsApp not configured for this list (missing
+      #     business_id) / WhatsApp phone_number_id not set for this list
+      #   - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+      #     instead
+      #   - 21002: Unsupported sticker type: %s
+      #   - 21003: Failed to send WhatsApp sticker message
+      # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
+      def send_sticker(
+        list_id:,
+        to:,
+        sticker_base64:,
+        mime_type: NOT_GIVEN,
+        phone_number_id: NOT_GIVEN
+      )
+        invoke(
+          "whatsapp.sendSticker",
+          {
+            "list_id" => list_id,
+            "to" => to,
+            "sticker_base64" => sticker_base64,
+            "mime_type" => mime_type,
+            "phone_number_id" => phone_number_id
+          },
+          ["list_id", "to", "sticker_base64"]
+        )
+      end
+
       # Sends a WhatsApp template message through Meta Cloud API.
       #
       # Sends a WhatsApp template message through Meta Cloud API. Does not trigger automations.
@@ -6250,12 +6580,14 @@ module Newsman
       #   - 108: List %s has been deleted / Not allowed for list_id = %s
       #   - 12: body_params entries must be scalar values / body_params must be an array
       #   - 121: No such subscriber with ID: %s
-      #   - 203: Failed to send WhatsApp template message: %s / Invalid response from WhatsApp
-      #     send API
+      #   - 203: Invalid response from WhatsApp send API
       #   - 206: Invalid phone_number_id for this list WhatsApp business
       #   - 304: Missing recipient phone number / Missing template_name / WhatsApp not configured
       #     for this list (missing access token) / WhatsApp not configured for this list (missing
       #     business_id) / WhatsApp phone_number_id not set for this list
+      #   - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+      #     instead
+      #   - 21003: Failed to send WhatsApp template message
       #   - 21004: WhatsApp marketing messages stopped for this recipient
       # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
       def send_template(
@@ -6283,6 +6615,65 @@ module Newsman
             "abonat_id" => abonat_id
           },
           ["list_id", "to", "template_name"]
+        )
+      end
+
+      # Sends a WhatsApp session video (mp4 or 3gpp with H.264 video and AAC audio) inside the
+      # 24-hour customer-care window.
+      #
+      # Sends a WhatsApp session video (mp4 or 3gpp with H.264 video and AAC audio) inside the
+      # 24-hour customer-care window. Uploads video_base64 to Meta media then sends type=video.
+      # mime_type is required unless video_base64 is a data:video/...;base64 URL. Max decoded size
+      # 16MB. Meta doesn't accept HEVC/H.265 video; it is refused before the upload when it is
+      # detected. Does not trigger automations.
+      #
+      # API operation: whatsapp.sendVideo (POST).
+      #
+      # @param list_id [Integer, String] The ID of the list from which to identify the SMTP account
+      # @param to [String] Recipient phone number (digits only; non-digits are stripped)
+      # @param video_base64 [String] Video bytes as base64, or a data:video/...;base64,... string
+      # @param mime_type [String] (Optional if data URL) video/mp4 or video/3gpp. Optional.
+      # @param caption [String] (Optional) Caption shown with the video. Optional.
+      # @param phone_number_id [String] (Optional) Meta phone_number_id to send from. If missing,
+      #   uses the list default or the first available number. Optional.
+      # @return [Array, Hash] struct|array Object with success, message_id, phone_number_id,
+      #   media_id and response
+      # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
+      #   - 407: Missing required param list_id / Missing required param to / Missing required
+      #     param video_base64
+      #   - 101: Not allowed for list_id = %s / No such list with ID: %s
+      #   - 108: List %s has been deleted / Not allowed for list_id = %s
+      #   - 203: Could not create temp file for media / Could not write temp media file
+      #   - 206: Invalid phone_number_id for this list WhatsApp business / Invalid video_base64 /
+      #     Video exceeds maximum size of 16777216 bytes
+      #   - 304: Missing mime_type / Missing recipient phone number / Missing video_base64 /
+      #     WhatsApp not configured for this list (missing access token) / WhatsApp not configured
+      #     for this list (missing business_id) / WhatsApp phone_number_id not set for this list
+      #   - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+      #     instead
+      #   - 21002: Unsupported video type: %s / WhatsApp rejects HEVC/H.265 video (Meta 131053).
+      #     Re-encode as H.264/AAC in an MP4 or 3GP container before send.
+      #   - 21003: Failed to send WhatsApp video message
+      # @raise [Newsman::Error] for every other failure (network, unexpected answer, bad input)
+      def send_video(
+        list_id:,
+        to:,
+        video_base64:,
+        mime_type: NOT_GIVEN,
+        caption: NOT_GIVEN,
+        phone_number_id: NOT_GIVEN
+      )
+        invoke(
+          "whatsapp.sendVideo",
+          {
+            "list_id" => list_id,
+            "to" => to,
+            "video_base64" => video_base64,
+            "mime_type" => mime_type,
+            "caption" => caption,
+            "phone_number_id" => phone_number_id
+          },
+          ["list_id", "to", "video_base64"]
         )
       end
 
@@ -6378,8 +6769,8 @@ module Newsman
       # API operation: whatsapp.templates (GET).
       #
       # @param list_id [Integer, String] The ID of the list with WhatsApp configured
-      # @param status [String] (Optional) Status filter (e.g. approved, pending, rejected). Default:
-      #   all. Optional.
+      # @param status [String] (Optional) Status filter (e.g. approved, pending, rejected). `all`,
+      #   empty, `false` or `null` means no filter. Default: all. Optional.
       # @return [Array] An array of templates
       # @raise [Newsman::APIError] when NewsMAN refuses the call. Codes of this operation:
       #   - 407: Missing required param list_id

@@ -2,7 +2,7 @@
 
 This file is for an AI agent that writes Ruby code with this SDK, runs its command line tool, or
 changes the SDK itself. NewsMAN is an email, SMS and WhatsApp marketing service; the SDK calls
-its API V2 (212 operations in 17 namespaces). Gem: `newsman-sdk`, loaded with
+its API V2 (218 operations in 17 namespaces). Gem: `newsman-sdk`, loaded with
 `require "newsman/sdk"`, top module `Newsman`. (The gem named `newsman` is another project: do
 not install it.)
 

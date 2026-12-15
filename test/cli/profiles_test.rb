@@ -351,7 +351,7 @@ class CLIProfilesTest < Minitest::Test
     assert report["ok"]
     assert_equal(%w[Ruby SDK Token Endpoint Mode NewsMAN], report["checks"].map { |check| check["name"] })
     assert_match(/\A\d+\.\d+\.\d+\S* \(3\.3 or above is needed\)\z/, report["checks"][0]["detail"])
-    assert_equal "newsman-sdk-ruby #{Newsman::VERSION}, 212 API operations", report["checks"][1]["detail"]
+    assert_equal "newsman-sdk-ruby #{Newsman::VERSION}, 218 API operations", report["checks"][1]["detail"]
     assert_equal "from the environment (NEWSMAN_API_TOKEN), user id 12345", report["checks"][2]["detail"]
     assert_match(/\Aaccepted the token: 2 lists, answer in \d+ ms\z/, report["checks"][5]["detail"])
     refute_includes run.out, "abcdef"

@@ -360,6 +360,11 @@ module Newsman
       params: [["list_id", "integer|string"].freeze].freeze,
       required: 1, rate: nil
     ),
+    "list.getSubscriberTags" => OperationEntry.new(
+      http: "GET", ruby_name: "list.get_subscriber_tags", csv: false,
+      params: [["list_id", "integer|string"].freeze].freeze,
+      required: 1, rate: nil
+    ),
     "list.getSubscriberVariables" => OperationEntry.new(
       http: "GET", ruby_name: "list.get_subscriber_variables", csv: false,
       params: [["list_id", "integer|string"].freeze].freeze,
@@ -543,12 +548,12 @@ module Newsman
     "remarketing.saveOrders" => OperationEntry.new(
       http: "POST", ruby_name: "remarketing.save_orders", csv: false,
       params: [["list_id", "integer|string"].freeze, ["orders", "array"].freeze].freeze,
-      required: 2, rate: :exempt
+      required: 2, rate: RateLimit.new(bucket: "remarketing.saveOrders,remarketing.saveOrdersFromXML", calls: 30, seconds: 60)
     ),
     "remarketing.saveOrdersFromXML" => OperationEntry.new(
       http: "POST", ruby_name: "remarketing.save_orders_from_xml", csv: false,
       params: [["list_id", "integer|string"].freeze, ["orders_xml", "string"].freeze].freeze,
-      required: 2, rate: :exempt
+      required: 2, rate: RateLimit.new(bucket: "remarketing.saveOrders,remarketing.saveOrdersFromXML", calls: 30, seconds: 60)
     ),
     "remarketing.setPurchaseStatus" => OperationEntry.new(
       http: "POST", ruby_name: "remarketing.set_purchase_status", csv: false,
@@ -982,7 +987,7 @@ module Newsman
     ),
     "webhook.setListWebhook" => OperationEntry.new(
       http: "POST", ruby_name: "webhook.set_list_webhook", csv: false,
-      params: [["list_id", "integer|string"].freeze, ["webhook_url", "string"].freeze, ["events", "array|object"].freeze].freeze,
+      params: [["list_id", "integer|string"].freeze, ["webhook_url", "string"].freeze, ["events", "array|object"].freeze, ["webhook_secret", "string"].freeze, ["webhook_whatsapp_url", "string"].freeze, ["webhook_whatsapp_secret", "string"].freeze].freeze,
       required: 3, rate: nil
     ),
     "whatsapp.deleteTemplateDraft" => OperationEntry.new(
@@ -1025,6 +1030,21 @@ module Newsman
       params: [["list_id", "integer|string"].freeze, ["limit", "integer"].freeze, ["offset", "integer"].freeze].freeze,
       required: 1, rate: nil
     ),
+    "whatsapp.sendAudio" => OperationEntry.new(
+      http: "POST", ruby_name: "whatsapp.send_audio", csv: false,
+      params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["audio_base64", "string"].freeze, ["mime_type", "string"].freeze, ["phone_number_id", "string"].freeze].freeze,
+      required: 3, rate: nil
+    ),
+    "whatsapp.sendDocument" => OperationEntry.new(
+      http: "POST", ruby_name: "whatsapp.send_document", csv: false,
+      params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["document_base64", "string"].freeze, ["mime_type", "string"].freeze, ["caption", "string"].freeze, ["filename", "string"].freeze, ["phone_number_id", "string"].freeze].freeze,
+      required: 3, rate: nil
+    ),
+    "whatsapp.sendImage" => OperationEntry.new(
+      http: "POST", ruby_name: "whatsapp.send_image", csv: false,
+      params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["image_base64", "string"].freeze, ["mime_type", "string"].freeze, ["caption", "string"].freeze, ["phone_number_id", "string"].freeze].freeze,
+      required: 3, rate: nil
+    ),
     "whatsapp.sendMessage" => OperationEntry.new(
       http: "POST", ruby_name: "whatsapp.send_message", csv: false,
       params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["type", "string"].freeze, ["body", "string"].freeze, ["phone_number_id", "string"].freeze].freeze,
@@ -1035,9 +1055,19 @@ module Newsman
       params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["template_name", "string"].freeze, ["template_language", "string"].freeze, ["product_retailer_ids", "array|object"].freeze, ["section_title", "null|string"].freeze, ["thumbnail_product_retailer_id", "null|string"].freeze, ["body_params", "array|object"].freeze, ["phone_number_id", "null|string"].freeze, ["header_text", "null|string"].freeze, ["footer_text", "null|string"].freeze, ["abonat_id", "integer|null"].freeze].freeze,
       required: 3, rate: nil
     ),
+    "whatsapp.sendSticker" => OperationEntry.new(
+      http: "POST", ruby_name: "whatsapp.send_sticker", csv: false,
+      params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["sticker_base64", "string"].freeze, ["mime_type", "string"].freeze, ["phone_number_id", "string"].freeze].freeze,
+      required: 3, rate: nil
+    ),
     "whatsapp.sendTemplate" => OperationEntry.new(
       http: "POST", ruby_name: "whatsapp.send_template", csv: false,
       params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["template_name", "string"].freeze, ["template_language", "string"].freeze, ["body_params", "array|object"].freeze, ["phone_number_id", "string"].freeze, ["header_text", "string"].freeze, ["footer_text", "string"].freeze, ["abonat_id", "integer|string"].freeze].freeze,
+      required: 3, rate: nil
+    ),
+    "whatsapp.sendVideo" => OperationEntry.new(
+      http: "POST", ruby_name: "whatsapp.send_video", csv: false,
+      params: [["list_id", "integer|string"].freeze, ["to", "string"].freeze, ["video_base64", "string"].freeze, ["mime_type", "string"].freeze, ["caption", "string"].freeze, ["phone_number_id", "string"].freeze].freeze,
       required: 3, rate: nil
     ),
     "whatsapp.setDefaultPhoneNumber" => OperationEntry.new(

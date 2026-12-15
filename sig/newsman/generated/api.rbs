@@ -90,6 +90,7 @@ module Newsman
       def get_moderators: (list_id: Integer | String) -> untyped
       def get_prop: (list_id: Integer | String, prop_name: String) -> untyped
       def get_props: (list_id: Integer | String) -> untyped
+      def get_subscriber_tags: (list_id: Integer | String) -> untyped
       def get_subscriber_variables: (list_id: Integer | String) -> untyped
       def get_subscribers: (list_id: Integer | String, status: String, ?since: nil | String | Time | NotGiven, ?start_page: Integer | nil | NotGiven, ?limit: Integer | nil | NotGiven) -> untyped
       def refresh_subscriber_variables: (list_id: Integer | String) -> untyped
@@ -230,7 +231,7 @@ module Newsman
     class Webhook < Namespace
       def get_list_webhook: (list_id: Integer | String) -> untyped
       def remove_list_webhook: (list_id: Integer | String) -> untyped
-      def set_list_webhook: (list_id: Integer | String, webhook_url: String, events: Array[untyped] | Hash[String | Symbol, untyped]) -> untyped
+      def set_list_webhook: (list_id: Integer | String, webhook_url: String, events: Array[untyped] | Hash[String | Symbol, untyped], ?webhook_secret: String | NotGiven, ?webhook_whatsapp_url: String | NotGiven, ?webhook_whatsapp_secret: String | NotGiven) -> untyped
     end
     class Whatsapp < Namespace
       def delete_template_draft: (list_id: Integer | String, template_name: String) -> untyped
@@ -241,9 +242,14 @@ module Newsman
       def get_template_draft: (list_id: Integer | String, template_name: String) -> untyped
       def get_template_mapping: (list_id: Integer | String, template_name: String) -> untyped
       def list_catalog_products: (list_id: Integer | String, ?limit: Integer | NotGiven, ?offset: Integer | NotGiven) -> untyped
+      def send_audio: (list_id: Integer | String, to: String, audio_base64: String, ?mime_type: String | NotGiven, ?phone_number_id: String | NotGiven) -> untyped
+      def send_document: (list_id: Integer | String, to: String, document_base64: String, ?mime_type: String | NotGiven, ?caption: String | NotGiven, ?filename: String | NotGiven, ?phone_number_id: String | NotGiven) -> untyped
+      def send_image: (list_id: Integer | String, to: String, image_base64: String, ?mime_type: String | NotGiven, ?caption: String | NotGiven, ?phone_number_id: String | NotGiven) -> untyped
       def send_message: (list_id: Integer | String, to: String, ?type: String | NotGiven, ?body: String | NotGiven, ?phone_number_id: String | NotGiven) -> untyped
       def send_mpm_template: (list_id: Integer | String, to: String, template_name: String, ?template_language: String | NotGiven, ?product_retailer_ids: Array[untyped] | Hash[String | Symbol, untyped] | NotGiven, ?section_title: nil | String | NotGiven, ?thumbnail_product_retailer_id: nil | String | NotGiven, ?body_params: Array[untyped] | Hash[String | Symbol, untyped] | NotGiven, ?phone_number_id: nil | String | NotGiven, ?header_text: nil | String | NotGiven, ?footer_text: nil | String | NotGiven, ?abonat_id: Integer | nil | NotGiven) -> untyped
+      def send_sticker: (list_id: Integer | String, to: String, sticker_base64: String, ?mime_type: String | NotGiven, ?phone_number_id: String | NotGiven) -> untyped
       def send_template: (list_id: Integer | String, to: String, template_name: String, ?template_language: String | NotGiven, ?body_params: Array[untyped] | Hash[String | Symbol, untyped] | NotGiven, ?phone_number_id: String | NotGiven, ?header_text: String | NotGiven, ?footer_text: String | NotGiven, ?abonat_id: Integer | String | NotGiven) -> untyped
+      def send_video: (list_id: Integer | String, to: String, video_base64: String, ?mime_type: String | NotGiven, ?caption: String | NotGiven, ?phone_number_id: String | NotGiven) -> untyped
       def set_default_phone_number: (list_id: Integer | String, phone_number_id: String) -> untyped
       def set_template_mapping: (list_id: Integer | String, template_name: String, body_params: Array[untyped] | Hash[String | Symbol, untyped]) -> untyped
       def template: (list_id: Integer | String, template_name: String) -> untyped

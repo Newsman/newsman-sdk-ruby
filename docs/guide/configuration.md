@@ -91,7 +91,8 @@ quarter is added by chance, so that many clients do not all come back in the sam
 ## Rate limits
 
 NewsMAN allows 1000 calls a minute per account, and less for a few operations (`import.*`: 30
-an hour together; `segment.all`: 20 a minute; `subscriber.initSubscribe`: 100 an hour). Past a
+an hour together; `segment.all`: 20 a minute; `subscriber.initSubscribe`: 100 an hour;
+`remarketing.saveOrders` and `remarketing.saveOrdersFromXML`: 30 a minute together). Past a
 limit the call raises a `Newsman::RateLimitError`. Such a call is not retried.
 
 With `wait_on_rate_limit: true` the client waits 61 seconds when the account-wide limit is hit

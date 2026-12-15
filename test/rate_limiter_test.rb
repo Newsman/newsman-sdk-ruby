@@ -330,6 +330,14 @@ class RateLimiterTest < Minitest::Test
     assert_nil Newsman.operation_rate_limit("sms.sendone")
   end
 
+  test "the order batches share a rate limit of thirty calls a minute" do
+    bucket = "remarketing.saveOrders,remarketing.saveOrdersFromXML"
+    orders = Newsman::RateLimit.new(bucket: bucket, calls: 30, seconds: 60)
+
+    assert_equal orders, Newsman.operation_rate_limit("remarketing.saveOrders")
+    assert_equal orders, Newsman.operation_rate_limit("remarketing.saveOrdersFromXML")
+  end
+
   test "the rate limit is the account limit for the others known or not" do
     account = Newsman::RateLimit.new(bucket: "account", calls: 1000, seconds: 60)
 

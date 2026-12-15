@@ -18,7 +18,7 @@ class ContractTest < Minitest::Test
 
   test "the contract is about the operations this SDK knows" do
     assert_equal contract["operations"].keys.sort, Newsman.operations
-    assert_equal 212, Newsman.operations.length
+    assert_equal 218, Newsman.operations.length
     assert_equal contract["max_query_string_length"], Newsman::Client::MAX_QUERY_STRING_LENGTH
   end
 

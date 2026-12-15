@@ -4,7 +4,7 @@ The Ruby SDK of the [NewsMAN API V2](https://api.newsman.app/docs/en): email, SM
 marketing - lists, subscribers, segments, newsletters, transactional messages, imports,
 ecommerce remarketing and webhooks.
 
-- One method per API operation (212 operations, 17 namespaces), generated from the API
+- One method per API operation (218 operations, 17 namespaces), generated from the API
   description. The YARD comment of each has the parameters, the answer and the error codes.
 - No runtime dependency: only Ruby's standard library. Ruby 3.3 or newer.
 - Keyword arguments named as the API, answers as plain Hashes and Arrays, an exception class

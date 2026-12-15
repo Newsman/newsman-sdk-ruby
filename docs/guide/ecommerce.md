@@ -113,6 +113,9 @@ end
   number it does not accept.
 - One call carries 1000 orders. `Newsman::OrderSync.new(client, orders_per_call: 5000)` changes
   that; 5000 (`Newsman::OrderSync::MAX_ORDERS_PER_CALL`) is the most NewsMAN accepts.
+- NewsMAN takes 30 of these calls a minute (together with `remarketing.saveOrdersFromXML`). For
+  a very long history, give the client a rate limiter (see
+  [Rate limits](configuration.md#rate-limits)) so the calls are paced instead of refused.
 - When a call fails, the error is raised; the orders of the earlier calls are already queued.
 - A list that has no remarketing is refused (error 1508).
 - For another timeout, give it a copy of the client: `Newsman::OrderSync.new(client.with(timeout: 120))`.

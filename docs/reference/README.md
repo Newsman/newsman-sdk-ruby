@@ -1,7 +1,7 @@
 # API reference
 
 Generated from the NewsMAN API description by `tools/genref.rb` (`rake docs`); do not edit
-by hand. 212 operations in 17 namespaces.
+by hand. 218 operations in 17 namespaces.
 
 Each operation shows its call, its keywords, its answer and the error codes NewsMAN
 documents for it.
@@ -39,7 +39,7 @@ in the YARD comment of every method and in the terminal (`newsman describe <oper
 | [feeds](feeds.md) | `client.feeds` | 19 |
 | [import](import.md) | `client.import` | 5 |
 | [integration](integration.md) | `client.integration` | 3 |
-| [list](list.md) | `client.list` | 17 |
+| [list](list.md) | `client.list` | 18 |
 | [newsletter](newsletter.md) | `client.newsletter` | 23 |
 | [remarketing](remarketing.md) | `client.remarketing` | 6 |
 | [segment](segment.md) | `client.segment` | 14 |
@@ -47,6 +47,6 @@ in the YARD comment of every method and in the terminal (`newsman describe <oper
 | [subscriber](subscriber.md) | `client.subscriber` | 24 |
 | [transactional](transactional.md) | `client.transactional` | 18 |
 | [webhook](webhook.md) | `client.webhook` | 3 |
-| [whatsapp](whatsapp.md) | `client.whatsapp` | 17 |
+| [whatsapp](whatsapp.md) | `client.whatsapp` | 22 |
 
 The full API documentation is at <https://api.newsman.app/docs/en>.

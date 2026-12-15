@@ -33,9 +33,9 @@ result = client.automation.all(
 | `list_id` | Integer or String | yes | The ID of the list for which to get the workflows Example: `my_list_id` |
 | `name` | String | yes | The name of the workflow Example: `my_workflow` |
 | `type` | String | yes | Type of workflow can be: - `all` - all workflows - `sub_date` - `newsletter_view` - `newsletter_click` - `advanced` - `unsub` - `manual` - `ecommerce_cart_update` - `ecommerce_order_completed` - `ecommerce_product_view` - `segment_add` - `segment_remove` - `productalert_stock` - `productalert_price` Example: `all` |
-| `status` | true or false, Integer or String | yes | Status of workflow can be: - `all` - all workflows - `0` - inactive - `1` - active Example: `all` |
-| `start_date` | true or false, String or Time | yes | Start of the period between which the workflow was updated Example: `false` |
-| `stop_date` | true or false, String or Time | yes | End of the period between which the workflow was updated Example: `false` |
+| `status` | true or false, Integer or String | yes | Status of workflow can be (case-insensitive): - `all`, `any`, `null` or empty - all workflows - `0`, `false` or `inactive` - inactive workflows - `1`, `true`, `active` or any other value - active workflows Example: `all` |
+| `start_date` | true or false, String or Time | yes | Start of the period between which the workflow was updated: a date (YYYY-MM-DD, optionally with a time) or a Unix timestamp. A value made only of digits is read as a timestamp. False, null, 0 or empty - no limit. Any other value is refused (error 137). Example: `false` |
+| `stop_date` | true or false, String or Time | yes | End of the period between which the workflow was updated: a date (YYYY-MM-DD, optionally with a time) or a Unix timestamp. A date sent as YYYY-MM-DD includes that whole day. A value made only of digits is read as a timestamp. False, null, 0 or empty - no limit. Any other value is refused (error 137). Example: `false` |
 
 **Answer:** array. Array with workflows. Each array item is a hash with keys: workflow_id, list_id, name, type, key, key_recurrent, recurrence, modified_at, status, version, stats, preview_link, preview_images, allow_reprocess, allow_import_process, workflow_frequency, workflow_frequency_days
 
@@ -89,6 +89,7 @@ result = client.automation.all(
 | 101 | Not allowed for list_id = %s |
 | 108 | List %s has been deleted |
 | 108 | Not allowed for list_id = %s |
+| 137 | Invalid date/time |
 | 13001 | Invalid workflow type |
 
 ## automation.getWorkflow

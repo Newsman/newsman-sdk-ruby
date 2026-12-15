@@ -88,7 +88,7 @@ for use by many threads at once. See [Concurrency](concurrency.md).
 
 ## How calls look
 
-The API has 212 operations in 17 namespaces; an operation is named `namespace.method`, for
+The API has 218 operations in 17 namespaces; an operation is named `namespace.method`, for
 example `subscriber.saveSubscribe`. Each namespace is a method of the client, with one method
 per operation: `client.<namespace>.<method>(<parameter>: value, ...)`.
 

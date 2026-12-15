@@ -76,7 +76,7 @@ a token the server does not start: it ends with exit code 3 and says so on the s
 In a project that pins the gem with Bundler, the command can be `bundle` with the arguments
 `["exec", "newsman", "mcp"]` and `"cwd"` set to the project.
 
-The server offers four tools instead of 212, so it does not fill the agent's context:
+The server offers four tools instead of 218, so it does not fill the agent's context:
 
 | Tool                         | What it does                                          |
 | ---------------------------- | ----------------------------------------------------- |
